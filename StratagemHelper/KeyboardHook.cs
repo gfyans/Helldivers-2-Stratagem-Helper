@@ -5,7 +5,7 @@ using static StratagemHelper.Native;
 namespace StratagemHelper;
 
 /// <summary>
-/// Global low-level keyboard + mouse hooks. Handles menu key + 1..9 / C / V (Ctrl by default), one-touch bindings (keys, middle and
+/// Global low-level keyboard + mouse hooks. Handles menu key + 1..9, 0 / C / V (Ctrl by default), one-touch bindings (keys, middle and
 /// side mouse buttons, pedals), push-to-talk state, binding capture for the settings UI, and the player pressing
 /// and releasing the game's stratagem menu key.
 /// <para>
@@ -37,7 +37,7 @@ internal sealed class KeyboardHook : IDisposable
 
     private static readonly string[] KeyIds = Enumerable.Range(0, 256).Select(vk => StratagemHelper.Bindings.Key((uint)vk)).ToArray();
 
-    /// <summary>Return true if this slot (1-9) has a stratagem assigned and should be handled.</summary>
+    /// <summary>Return true if this slot (1-10) has a stratagem assigned and should be handled.</summary>
     public Func<int, bool> ShouldHandle { get; set; } = _ => false;
     public Action<int>? SlotTriggered { get; set; }
     /// <summary>Menu key + <see cref="ScanVk"/> while the game is focused; the letter is swallowed.</summary>
@@ -301,10 +301,10 @@ internal sealed class KeyboardHook : IDisposable
             return true;
         }
 
-        // Menu key + 1..9 (top row).
-        if (vk >= 0x31 && vk <= 0x39)
+        // Menu key + 1..9, 0 (top row): 0 is slot 10.
+        if (vk >= 0x30 && vk <= 0x39)
         {
-            int slot = (int)(vk - 0x30);
+            int slot = vk == 0x30 ? 10 : (int)(vk - 0x30);
             if (ShouldHandle(slot) && GameWindow.IsForeground())
             {
                 _swallowed.Add(id);

@@ -15,7 +15,7 @@ public sealed class MainForm : Form
     private readonly LoadoutOverlay _overlay = new();
 
     // Snapshot of slot -> code, read from worker threads.
-    private volatile string?[] _slotCodes = new string?[10];
+    private volatile string?[] _slotCodes = new string?[Settings.SlotCount + 1];
 
     // Menu auto-detection
     private volatile Task? _detectTask;
@@ -25,9 +25,9 @@ public sealed class MainForm : Form
     private bool _overlayHidden; // Ctrl+V: temporary, cleared by the next successful scan
     private bool _scanning;      // the panel is hidden during a scan so it isn't read as part of the menu
 
-    private readonly HdComboBox[] _combos = new HdComboBox[9];
-    private readonly ArrowCode[] _codeLabels = new ArrowCode[9];
-    private readonly KeyBadge[] _badges = new KeyBadge[9];
+    private readonly HdComboBox[] _combos = new HdComboBox[Settings.SlotCount];
+    private readonly ArrowCode[] _codeLabels = new ArrowCode[Settings.SlotCount];
+    private readonly KeyBadge[] _badges = new KeyBadge[Settings.SlotCount];
     private readonly Label[] _statNumbers = new Label[3];
     private readonly Label[] _statCaptions = new Label[3];
     private readonly StatusLight _stateLabel = new() { ForeColor = Theme.Text, Text = "", Font = Theme.Heading };
@@ -187,7 +187,7 @@ public sealed class MainForm : Form
 
         body.Controls.Add(new SectionHeader("Loadout") { Width = Inner, Margin = new Padding(0, 0, 0, 6) });
 
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < Settings.SlotCount; i++)
         {
             var row = new TableLayoutPanel
             {
@@ -200,7 +200,7 @@ public sealed class MainForm : Form
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 300));
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-            _badges[i] = new KeyBadge((i + 1).ToString()) { Anchor = AnchorStyles.Left, Margin = new Padding(0) };
+            _badges[i] = new KeyBadge(Settings.SlotKey(i + 1)) { Anchor = AnchorStyles.Left, Margin = new Padding(0) };
             row.Controls.Add(_badges[i], 0, 0);
 
             var combo = new HdComboBox { Width = 290, Anchor = AnchorStyles.Left, Margin = new Padding(0), AccessibleName = $"Slot {i + 1} stratagem" };
@@ -421,7 +421,7 @@ public sealed class MainForm : Form
     private void ApplySlotsToUi()
     {
         _loading = true;
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < Settings.SlotCount; i++)
         {
             var name = _settings.Slots[i];
             int idx = name != null && _byName.TryGetValue(name, out var s) ? _combos[i].Items.IndexOf(s.Name) : 0;
@@ -452,8 +452,8 @@ public sealed class MainForm : Form
 
     private void RefreshSlotCodes()
     {
-        var codes = new string?[10];
-        for (int i = 0; i < 9; i++)
+        var codes = new string?[Settings.SlotCount + 1];
+        for (int i = 0; i < Settings.SlotCount; i++)
         {
             var name = _settings.Slots[i];
             if (name != null && _byName.TryGetValue(name, out var s) && !string.IsNullOrWhiteSpace(s.Code))
@@ -473,8 +473,8 @@ public sealed class MainForm : Form
         string menu = Bindings.Display(_settings.MenuKey);
         string scan = Bindings.Display(_settings.ScanHotkey), overlay = Bindings.Display(_settings.OverlayHotkey);
         return compact
-            ? $"HOLD {menu}, THEN   SCAN  ·  {scan}      CALL IN  ·  1–9      OVERLAY  ·  {overlay}"
-            : $"SCAN  ·  {menu} + {scan}      CALL IN  ·  {menu} + 1–9      OVERLAY  ·  {menu} + {overlay}";
+            ? $"HOLD {menu}, THEN   SCAN  ·  {scan}      CALL IN  ·  1–0      OVERLAY  ·  {overlay}"
+            : $"SCAN  ·  {menu} + {scan}      CALL IN  ·  {menu} + 1–0      OVERLAY  ·  {menu} + {overlay}";
     }
 
     /// <summary>A long menu key name ("MOUSE 4") would run under the header buttons: name it once instead.</summary>
@@ -490,7 +490,7 @@ public sealed class MainForm : Form
 
     // ---------------- Call-ins ----------------
 
-    /// <summary>Menu key + 1-9: the user is already holding the menu key.</summary>
+    /// <summary>Menu key + 1-9 / 0: the user is already holding the menu key.</summary>
     private void OnSlotTriggered(int slot)
     {
         WaitForScan();
@@ -540,7 +540,7 @@ public sealed class MainForm : Form
     private void ApplyBindings()
     {
         var map = new Dictionary<string, Action>();
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < Settings.SlotCount; i++)
         {
             var id = _settings.SlotBindings.ElementAtOrDefault(i);
             int slot = i + 1;
@@ -697,12 +697,14 @@ public sealed class MainForm : Form
     private void ApplyDetected(List<DetectedRow> rows)
     {
         bool listChanged = false;
-        var newSlots = new string?[9];
+        var newSlots = new string?[Settings.SlotCount];
+        int filled = 0;
 
-        for (int i = 0; i < Math.Min(9, rows.Count); i++)
+        foreach (var row in rows)
         {
-            var row = rows[i];
+            if (filled == Settings.SlotCount) break;
             var s = MenuReader.Match(row.Name, _stratagems);
+            if (_settings.SkipSosBeacon && IsSosBeacon(s?.Name ?? row.Name)) continue;
 
             if (s == null && row.ScreenCode != null)
             {
@@ -717,7 +719,7 @@ public sealed class MainForm : Form
                 s.Code = row.ScreenCode;
                 listChanged = true;
             }
-            newSlots[i] = s?.Name;
+            newSlots[filled++] = s?.Name;
         }
 
         if (listChanged)
@@ -736,12 +738,15 @@ public sealed class MainForm : Form
             RefreshSlotCodes();
             Storage.SaveSettings(_settings);
         }
-        SetStatus($"Got your loadout: {rows.Count} stratagems");
+        SetStatus($"Got your loadout: {filled} stratagems");
 
         // A fresh scan always brings back an overlay hidden with Ctrl+V.
         _overlayHidden = false;
         UpdateOverlay();
     }
+
+    private static bool IsSosBeacon(string name) =>
+        string.Equals(MenuReader.StripDesignation(name).Trim(), "SOS Beacon", StringComparison.OrdinalIgnoreCase);
 
     private static string TitleCase(string s) =>
         CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.ToLowerInvariant());

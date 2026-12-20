@@ -1,4 +1,4 @@
-namespace StratagemHelper;
+﻿namespace StratagemHelper;
 
 /// <summary>
 /// Shown once, the first time the app opens: suggests arrow keys for stratagem input, offers to start with
@@ -86,7 +86,7 @@ internal sealed class FirstRunDialog : Form
         foreach (var line in new[]
         {
             $"1.  In a mission, hold {menu} and press {Bindings.Name(settings.ScanHotkey)} to grab your loadout.",
-            $"2.  Call in with {menu} + 1–9, or just Numpad 1–9.",
+            $"2.  Call in with {menu} + 1–0, or just Numpad 1–0.",
             "3.  Or turn on voice and say “call in” and a stratagem.",
         })
             body.Controls.Add(new Label { Text = line, AutoSize = true, MaximumSize = new Size(Inner, 0), ForeColor = Theme.Text, Margin = new Padding(0, 0, 0, 3) });

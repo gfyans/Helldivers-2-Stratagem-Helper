@@ -21,6 +21,10 @@ static class FeatureTests
         Check(phrases.TryGetValue("autocannon", out var a) && a == 5, "\"autocannon\" -> slot 5 (not the sentry)");
         Check(phrases.TryGetValue("S O S beacon", out var s) && s == 2, "\"S O S beacon\" -> slot 2");
         Check(phrases.TryGetValue("slot nine", out var n9) && n9 == 9, "\"slot nine\" -> slot 9");
+        var ten = StratagemHelper.Voice.PhrasesFor(new string?[] { null, null, null, null, null, null, null, null, null, "Orbital Laser" });
+        Check(ten.TryGetValue("slot ten", out var t10) && t10 == 10, "\"slot ten\" -> slot 10");
+        Check(ten.TryGetValue("slot zero", out var t0) && t0 == 10, "\"slot zero\" -> slot 10");
+        Check(ten.TryGetValue("orbital laser", out var tl) && tl == 10, "\"orbital laser\" -> slot 10");
 
         Console.WriteLine("== Real recogniser grammar (EmulateRecognize)");
         using var voice = new StratagemHelper.Voice();
@@ -134,7 +138,7 @@ static class FeatureTests
             Console.WriteLine($"  {(ok ? "ok  " : "FAIL")} {id ?? "null"} -> {(key == null ? "rejected" : $"VK {key.Vk:X2}")}");
         }
 
-        // Scan / overlay letters: keyboard keys only, not 1-9, not modifiers, not both the same.
+        // Scan / overlay letters: keyboard keys only, not 0-9, not modifiers, not both the same.
         Console.WriteLine("== Menu settings");
         foreach (var (json, menu, scanKey, overlay) in new[]
         {
@@ -142,6 +146,7 @@ static class FeatureTests
             ("{\"MenuKey\":\"M4\",\"ScanHotkey\":\"K71\",\"OverlayHotkey\":\"K72\"}", "M4", "K71", "K72"),
             ("{\"MenuKey\":\"SE05B\"}", "S1D", "K67", "K86"),
             ("{\"ScanHotkey\":\"K49\"}", "S1D", "K67", "K86"),
+            ("{\"ScanHotkey\":\"K48\"}", "S1D", "K67", "K86"),
             ("{\"ScanHotkey\":\"K160\"}", "S1D", "K67", "K86"),
             ("{\"ScanHotkey\":\"M4\"}", "S1D", "K67", "K86"),
             ("{\"ScanHotkey\":\"K72\",\"OverlayHotkey\":\"K72\"}", "S1D", "K67", "K86"),

@@ -16,7 +16,13 @@ public sealed class Stratagem
 
 public sealed class Settings
 {
-    public string[] Slots { get; set; } = new string[9];
+    /// <summary>Loadout slots, called in with the top-row keys 1-9 and 0 (slot 10).</summary>
+    public const int SlotCount = 10;
+
+    /// <summary>The key that calls in a slot (1-based): "1".."9", then "0" for slot 10.</summary>
+    public static string SlotKey(int slot) => (slot % 10).ToString();
+
+    public string[] Slots { get; set; } = new string[SlotCount];
 
     /// <summary>
     /// Physical keys the game uses for stratagem Up, Down, Left, Right (see <see cref="Bindings"/>). Filled in by
@@ -67,9 +73,13 @@ public sealed class Settings
     /// <summary>The one-time "start with Windows?" welcome has been answered.</summary>
     public bool FirstRunDone { get; set; }
 
-    // One-touch call-ins: binding ids (see Bindings) for slots 1-9 and the scan. Default: numpad.
-    public string?[] SlotBindings { get; set; } = { "K97", "K98", "K99", "K100", "K101", "K102", "K103", "K104", "K105" };
-    public string? ScanBinding { get; set; } = "K96";
+    /// <summary>Scans leave out the SOS Beacon (it's only used once, at the start of a mission), so it doesn't take a slot.</summary>
+    public bool SkipSosBeacon { get; set; }
+
+    // One-touch call-ins: binding ids (see Bindings) for slots 1-10 and the scan. Default: Numpad 1-9 and 0, scan on
+    // Numpad . (settings from before slot 10 keep Numpad 0 as the scan and leave slot 10 unbound).
+    public string?[] SlotBindings { get; set; } = { "K97", "K98", "K99", "K100", "K101", "K102", "K103", "K104", "K105", "K96" };
+    public string? ScanBinding { get; set; } = "K110";
     public int MenuOpenDelayMs { get; set; } = 120;
 
     // Voice: 0 = off, 1 = push-to-talk, 2 = always listening.
@@ -117,9 +127,15 @@ internal static class Storage
                 var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsPath));
                 if (s != null)
                 {
-                    var slots = new string[9];
-                    Array.Copy(s.Slots ?? Array.Empty<string>(), slots, Math.Min(9, s.Slots?.Length ?? 0));
+                    var slots = new string[Settings.SlotCount];
+                    Array.Copy(s.Slots ?? Array.Empty<string>(), slots, Math.Min(Settings.SlotCount, s.Slots?.Length ?? 0));
                     s.Slots = slots;
+                    var binds = new string?[Settings.SlotCount];
+                    Array.Copy(s.SlotBindings ?? Array.Empty<string?>(), binds, Math.Min(Settings.SlotCount, s.SlotBindings?.Length ?? 0));
+                    // One key can't do two things: the scan binding wins (it's the user's own, or an old default).
+                    for (int i = 0; i < binds.Length; i++)
+                        if (binds[i] != null && binds[i] == s.ScanBinding) binds[i] = null;
+                    s.SlotBindings = binds;
                     s.Normalize();
                     return s;
                 }
@@ -132,7 +148,7 @@ internal static class Storage
             Slots = new[]
             {
                 "Reinforce", "Resupply", "SOS Beacon", "Eagle 500KG Bomb", "Orbital Precision Strike",
-                "Eagle Airstrike", "Orbital Laser", "Hellbomb", "SEAF Artillery"
+                "Eagle Airstrike", "Orbital Laser", "Hellbomb", "SEAF Artillery", null!
             }
         };
         fresh.Normalize();

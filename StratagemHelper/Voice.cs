@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Speech.Recognition;
 using System.Text.RegularExpressions;
 
@@ -6,7 +6,7 @@ namespace StratagemHelper;
 
 /// <summary>
 /// Offline voice commands using the Windows desktop speech recogniser. Listens only for a fixed grammar built
-/// from the current loadout (every unambiguous way of saying each name + "slot one".."slot nine"), which keeps
+/// from the current loadout (every unambiguous way of saying each name + "slot one".."slot ten"), which keeps
 /// it fast and accurate.
 /// </summary>
 internal sealed class Voice : IDisposable
@@ -252,7 +252,7 @@ internal sealed class Voice : IDisposable
     private static (Dictionary<string, int> map, string?[] hints) Resolve(IReadOnlyList<string?> slotNames)
     {
         var best = new Dictionary<string, (int prio, int slot, bool clash)>(StringComparer.OrdinalIgnoreCase);
-        var perSlot = new List<Candidate>[9];
+        var perSlot = new List<Candidate>[Settings.SlotCount];
 
         void Add(string phrase, int prio, int slot)
         {
@@ -260,23 +260,24 @@ internal sealed class Voice : IDisposable
             else if (prio == cur.prio && slot != cur.slot) best[phrase] = cur with { clash = true };
         }
 
-        for (int i = 0; i < slotNames.Count && i < 9; i++)
+        for (int i = 0; i < slotNames.Count && i < Settings.SlotCount; i++)
         {
             Add("slot " + Ones[i + 1], 0, i + 1);
+            if (i == 9) Add("slot zero", 0, 10); // it's on the 0 key
             perSlot[i] = slotNames[i] is string name ? Candidates(name).ToList() : new();
             foreach (var c in perSlot[i]) Add(c.Phrase, c.Full ? 0 : 1, i + 1);
         }
 
         var map = best.Where(kv => !kv.Value.clash).ToDictionary(kv => kv.Key, kv => kv.Value.slot, StringComparer.OrdinalIgnoreCase);
 
-        var hints = new string?[9];
-        for (int i = 0; i < 9 && perSlot[i] != null; i++)
+        var hints = new string?[Settings.SlotCount];
+        for (int i = 0; i < Settings.SlotCount && perSlot[i] != null; i++)
             hints[i] = perSlot[i].Where(c => map.TryGetValue(c.Phrase, out int s) && s == i + 1)
                                  .OrderBy(c => c.Rank).Select(c => c.Phrase).FirstOrDefault();
         return (map, hints);
     }
 
-    /// <summary>Phrase -> slot for the loadout: every unambiguous way of saying each name, and "slot one".."slot nine".</summary>
+    /// <summary>Phrase -> slot for the loadout: every unambiguous way of saying each name, and "slot one".."slot ten".</summary>
     public static Dictionary<string, int> PhrasesFor(IReadOnlyList<string?> slotNames) => Resolve(slotNames).map;
 
     /// <summary>For each slot, the shortest natural phrase that calls it in with this loadout (null for an empty slot).</summary>

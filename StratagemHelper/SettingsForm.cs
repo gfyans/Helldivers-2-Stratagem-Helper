@@ -18,6 +18,7 @@ internal sealed class SettingsForm : Form
     private readonly HdToggle _startupBox = new("Start with Windows");
     private readonly HdToggle _overlayBox = new("Show my loadout in the corner of the game");
     private readonly HdToggle _soundBox = new("Play a sound when a scan works or fails");
+    private readonly HdToggle _skipSosBox = new("Never keybind the SOS Beacon");
     private readonly TrackBar _opacitySlider = new()
     {
         Minimum = 20, Maximum = 100, SmallChange = 5, LargeChange = 10, TickFrequency = 10,
@@ -35,7 +36,7 @@ internal sealed class SettingsForm : Form
     private readonly NumericUpDown _gapNum = new() { Minimum = 10, Maximum = 200, Width = 64 };
 
     // Controls
-    private readonly HdBindBox[] _slotBinds = Enumerable.Range(0, 9).Select(i => new HdBindBox { Label = $"Slot {i + 1} key" }).ToArray();
+    private readonly HdBindBox[] _slotBinds = Enumerable.Range(0, Settings.SlotCount).Select(i => new HdBindBox { Label = $"Slot {i + 1} key" }).ToArray();
     private readonly HdBindBox _scanBind = new() { Label = "Scan key" };
     private readonly HdBindBox _menuKeyBind = new() { Label = "Stratagem menu key" };
     private readonly HdBindBox _scanHotkeyBind = new() { Label = "Scan letter" };
@@ -94,6 +95,7 @@ internal sealed class SettingsForm : Form
         _enabledBox.Checked = enabled;
         _overlayBox.Checked = settings.ShowOverlay;
         _soundBox.Checked = settings.SoundCues;
+        _skipSosBox.Checked = settings.SkipSosBeacon;
         _opacitySlider.Value = Math.Clamp(settings.OverlayOpacity, 20, 100);
         _opacityValue.Text = $"{_opacitySlider.Value}%";
         _autoUpdateBox.Checked = settings.AutoUpdate;
@@ -104,7 +106,7 @@ internal sealed class SettingsForm : Form
         ShowMenuKeys();
         _holdNum.Value = Math.Clamp(settings.KeyHoldMs, 10, 200);
         _gapNum.Value = Math.Clamp(settings.KeyGapMs, 10, 200);
-        for (int i = 0; i < 9; i++) _slotBinds[i].Binding = settings.SlotBindings.ElementAtOrDefault(i);
+        for (int i = 0; i < Settings.SlotCount; i++) _slotBinds[i].Binding = settings.SlotBindings.ElementAtOrDefault(i);
         _scanBind.Binding = settings.ScanBinding;
         _menuDelayNum.Value = Math.Clamp(settings.MenuOpenDelayMs, 20, 500);
         _voiceOff.Checked = settings.VoiceMode == 0;
@@ -254,6 +256,11 @@ internal sealed class SettingsForm : Form
         soundRow.Controls.Add(testFail);
         page.Controls.Add(soundRow);
 
+        page.Controls.Add(new SectionHeader("Scanning") { Width = Inner, Margin = new Padding(0, 16, 0, 4) });
+        _skipSosBox.Margin = new Padding(2, 1, 0, 0);
+        page.Controls.Add(_skipSosBox);
+        page.Controls.Add(Hint("Scans skip it, so it doesn't take a slot.", 0, Indent));
+
         page.Controls.Add(new SectionHeader("Text size") { Width = Inner, Margin = new Padding(0, 16, 0, 4) });
         var sizeRow = Row();
         foreach (var (r, i) in _sizeRadios.Select((r, i) => (r, i)))
@@ -279,6 +286,7 @@ internal sealed class SettingsForm : Form
         _enabledBox.CheckedChanged += (_, _) => { if (!_loading) HotkeysEnabledChanged?.Invoke(_enabledBox.Checked); };
         _overlayBox.CheckedChanged += (_, _) => Change(() => _settings.ShowOverlay = _overlayBox.Checked);
         _soundBox.CheckedChanged += (_, _) => Change(() => _settings.SoundCues = _soundBox.Checked);
+        _skipSosBox.CheckedChanged += (_, _) => Change(() => _settings.SkipSosBeacon = _skipSosBox.Checked);
         _startupBox.CheckedChanged += (_, _) =>
         {
             if (_loading) return;
@@ -314,7 +322,7 @@ internal sealed class SettingsForm : Form
         WireMenuKey();
         WireHotkey(_scanHotkeyBind, scan: true);
         WireHotkey(_overlayHotkeyBind, scan: false);
-        page.Controls.Add(KeyHint(() => $"Hold {MenuName} + 1–9 to call in", 6));
+        page.Controls.Add(KeyHint(() => $"Hold {MenuName} + 1–0 to call in", 6));
         page.Controls.Add(KeyHint(() => $"Hold {MenuName} + {Bindings.Name(_settings.ScanHotkey)} to scan your loadout", 2));
         page.Controls.Add(KeyHint(() => $"{MenuName} + {Bindings.Name(_settings.OverlayHotkey)} hides or shows the overlay", 2));
 
@@ -371,9 +379,9 @@ internal sealed class SettingsForm : Form
         page.Controls.Add(KeyHint(() => $"One press puts in the whole code, no {MenuName} needed. Use the numpad, a mouse side button or a foot pedal.", 0));
 
         var grid = new TableLayoutPanel { AutoSize = true, ColumnCount = 4, Margin = new Padding(0, 10, 0, 0) };
-        // Tab order runs down the first column (slots 1-5), then the second (6-9, scan).
+        // Tab order runs down the first column (slots 1-5), then the second (6-10), then the scan.
         int tab = 0;
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < Settings.SlotCount; i++)
         {
             int col = i < 5 ? 0 : 2, row = i < 5 ? i : i - 5;
             grid.Controls.Add(GridLabel($"SLOT {i + 1}"), col, row);
@@ -383,10 +391,10 @@ internal sealed class SettingsForm : Form
             int idx = i;
             Wire(_slotBinds[i], id => { _settings.SlotBindings[idx] = id; });
         }
-        grid.Controls.Add(GridLabel("SCAN"), 2, 4);
-        _scanBind.Margin = new Padding(0, 2, 0, 2);
+        grid.Controls.Add(GridLabel("SCAN"), 0, 5);
+        _scanBind.Margin = new Padding(0, 10, 40, 2);
         _scanBind.TabIndex = tab;
-        grid.Controls.Add(_scanBind, 3, 4);
+        grid.Controls.Add(_scanBind, 1, 5);
         Wire(_scanBind, id => _settings.ScanBinding = id);
         page.Controls.Add(grid);
         page.Controls.Add(Hint("Click a box (or press Enter on it), then press the key you want. Esc cancels, Backspace clears. Numpad keys need Num Lock on."));
@@ -611,7 +619,7 @@ internal sealed class SettingsForm : Form
             : id;
         if (!Bindings.IsValidHotkey(value))
         {
-            Status?.Invoke("That key can't be used here. Pick a letter or another key that isn't 1–9", Theme.Danger);
+            Status?.Invoke("That key can't be used here. Pick a letter or another key that isn't 0–9", Theme.Danger);
             return;
         }
         string? other = scan ? _settings.OverlayHotkey : _settings.ScanHotkey;

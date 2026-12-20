@@ -142,7 +142,7 @@ internal sealed class LoadoutOverlay : Form
             var badge = new Rectangle(x, y + (_row - _badge) / 2, _badge, _badge);
             g.FillRectangle(accent, badge);
             // Both centred on the letters themselves, the name level with the number beside it.
-            Theme.DrawCaps(g, slot.ToString(), _badgeFont, badge, Theme.Bg, TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+            Theme.DrawCaps(g, Settings.SlotKey(slot), _badgeFont, badge, Theme.Bg, TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
             var text = new Rectangle(badge.Right + _pad, badge.Top, width - badge.Right - _pad, badge.Height);
             Theme.DrawCaps(g, name, _nameFont, text, Theme.Text, TextFormatFlags.Left | TextFormatFlags.NoPadding);
         }

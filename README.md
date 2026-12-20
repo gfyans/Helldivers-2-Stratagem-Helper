@@ -18,12 +18,12 @@ Requires Windows 10 or 11, with the game in borderless or windowed mode (scannin
 
 ## Usage
 
-**Scan your loadout:** in a mission, hold Ctrl until the stratagem menu opens, then press C (or Numpad 0). You'll hear a blip when it works. Scan again if the game adds a stratagem mid-match. New Warbond stratagems are picked up automatically.
+**Scan your loadout:** in a mission, hold Ctrl until the stratagem menu opens, then press C (or Numpad .). You'll hear a blip when it works. To keep the SOS Beacon from taking a slot, turn on **Never keybind the SOS Beacon** in Settings › General. Scan again if the game adds a stratagem mid-match. New Warbond stratagems are picked up automatically.
 
 **Call in a stratagem:**
 
-- Ctrl + 1–9
-- Numpad 1–9 on its own (or mouse buttons, a foot pedal, etc. — set these in Settings › Call-ins)
+- Ctrl + 1–0 (0 is the 10th slot)
+- Numpad 1–0 on its own (or mouse buttons, a foot pedal, etc. — set these in Settings › Call-ins)
 - Voice: say "call in" followed by enough of the name to identify it, e.g. "call in eagle" if you only have one eagle, or "call in slot three". Turn it on in Settings › Call-ins. If a phrase could match two stratagems it does nothing. The Call-ins tab shows the shortest phrase for each slot.
 
 A small overlay in the corner of the game shows which number is which. Ctrl + V hides it.

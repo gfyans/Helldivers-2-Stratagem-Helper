@@ -1,4 +1,4 @@
-using static StratagemHelper.Native;
+﻿using static StratagemHelper.Native;
 
 namespace StratagemHelper;
 
@@ -139,11 +139,11 @@ internal static class Bindings
 
     /// <summary>
     /// A key that can be pressed while holding the menu key (scan / hide overlay): a keyboard key that isn't a
-    /// modifier, a top-row digit (those call in slots 1-9), or one of the capture keys (Esc / Backspace / Delete).
+    /// modifier, a top-row digit (those call in slots 1-10), or one of the capture keys (Esc / Backspace / Delete).
     /// </summary>
     public static bool IsValidHotkey(string? id) =>
         id is { Length: > 1 } && id[0] == 'K' && int.TryParse(id[1..], out int vk) && IsBindable(id)
-        && vk is not (>= 0x31 and <= 0x39) && id is not (Escape or Backspace or Delete);
+        && vk is not (>= 0x30 and <= 0x39) && id is not (Escape or Backspace or Delete);
 
     /// <summary>A usable set of four direction keys (Up, Down, Left, Right).</summary>
     public static bool IsValidDirections(string[]? keys) =>
