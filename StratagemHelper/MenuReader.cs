@@ -125,7 +125,7 @@ public static class MenuReader
     private static string? ReadArrows(PixelReader px, double nameX, double nameY, int screenHeight)
     {
         var glyphs = ExtractGlyphs(px, nameX, nameY, screenHeight);
-        if (glyphs == null || glyphs.Count is < 3 or > 8) return null;
+        if (glyphs == null || glyphs.Count is < 3 or > 12) return null; // longest known code: 9 (Orbital Confetti)
         var code = new System.Text.StringBuilder();
         foreach (var g in glyphs)
         {
